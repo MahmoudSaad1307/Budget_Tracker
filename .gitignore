@@ -40,3 +40,10 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Environment secrets & Vercel
+.env
+.env.*
+!.env.example
+.vercel
+/src/environments/environment.ts

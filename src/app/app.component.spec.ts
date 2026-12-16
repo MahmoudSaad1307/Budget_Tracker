@@ -1,29 +1,41 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
+import { VarianceLabelPipe } from './shared/pipes/variance-label.pipe';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
+      providers: [provideRouter([])]
     }).compileComponents();
   });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it(`should have the 'budget-tracker' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('budget-tracker');
-  });
-
-  it('should render title', () => {
+  it('should render router-outlet', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, budget-tracker');
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
+  });
+});
+
+describe('VarianceLabelPipe', () => {
+  const pipe = new VarianceLabelPipe();
+
+  it('formats positive variance as under budget', () => {
+    expect(pipe.transform(125)).toBe('$125.00 under');
+  });
+
+  it('formats negative variance as over budget', () => {
+    expect(pipe.transform(-45.5)).toBe('$45.50 over');
+  });
+
+  it('formats zero variance as on budget', () => {
+    expect(pipe.transform(0)).toBe('On budget');
   });
 });
