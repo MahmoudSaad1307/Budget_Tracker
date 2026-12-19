@@ -1,9 +1,13 @@
 import { AsyncPipe, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { map } from 'rxjs';
 import { Income } from '../../../core/models/finance.model';
 import { IncomeService } from '../../../core/services/income.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { ReportService } from '../../../core/services/report.service';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { SummaryCardComponent } from '../../../shared/components/summary-card/summary-card.component';
@@ -17,6 +21,9 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
     CurrencyPipe,
     DatePipe,
     ReactiveFormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
     SummaryCardComponent,
     ConfirmModalComponent,
     ScrollAnimationDirective
@@ -97,9 +104,10 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
 
             <div class="form-actions">
               @if (editingId()) {
-                <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Cancel</button>
+                <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
               }
-              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+                <mat-icon aria-hidden="true">save</mat-icon>
                 {{ saving() ? 'Saving...' : editingId() ? 'Update Income' : 'Add Income' }}
               </button>
             </div>
@@ -144,13 +152,24 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
                       <td class="text-right tabular-nums text-positive">+{{ item.amount | currency }}</td>
                       <td class="text-right">
                         <div class="table-actions">
-                          <button type="button" class="btn btn-ghost btn-sm" (click)="startEdit(item)">Edit</button>
                           <button
+                            mat-icon-button
                             type="button"
-                            class="btn btn-ghost btn-sm"
+                            matTooltip="Edit income"
+                            aria-label="Edit income"
+                            (click)="startEdit(item)"
+                          >
+                            <mat-icon>edit</mat-icon>
+                          </button>
+                          <button
+                            mat-icon-button
+                            color="warn"
+                            type="button"
+                            matTooltip="Delete income"
+                            aria-label="Delete income"
                             (click)="confirmDeleteId.set(item.id || null)"
                           >
-                            Delete
+                            <mat-icon>delete_outline</mat-icon>
                           </button>
                         </div>
                       </td>
@@ -218,6 +237,7 @@ export class IncomeListComponent {
   private readonly fb = inject(FormBuilder);
   private readonly incomeService = inject(IncomeService);
   private readonly reportService = inject(ReportService);
+  private readonly notification = inject(NotificationService);
 
   readonly currentMonth = this.reportService.getCurrentMonthKey();
   readonly editingId = signal<string | null>(null);
@@ -288,6 +308,7 @@ export class IncomeListComponent {
     req$.subscribe({
       next: () => {
         this.saving.set(false);
+        this.notification.success(id ? 'Income updated.' : 'Income added.');
         this.cancelEdit();
       },
       error: (err) => {
@@ -302,6 +323,7 @@ export class IncomeListComponent {
     if (!id) return;
     this.incomeService.delete(id).subscribe(() => {
       this.confirmDeleteId.set(null);
+      this.notification.success('Income record deleted.');
     });
   }
 }

@@ -1,6 +1,8 @@
 import { AsyncPipe, CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration } from 'chart.js';
 import { BehaviorSubject, combineLatest, map, switchMap } from 'rxjs';
@@ -10,6 +12,7 @@ import { BudgetService } from '../../core/services/budget.service';
 import { ExpenseService } from '../../core/services/expense.service';
 import { GoalService } from '../../core/services/goal.service';
 import { IncomeService } from '../../core/services/income.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { ReportService } from '../../core/services/report.service';
 import { ChartCanvasComponent } from '../../shared/components/chart-canvas/chart-canvas.component';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
@@ -27,6 +30,8 @@ import { VarianceLabelPipe } from '../../shared/pipes/variance-label.pipe';
     DecimalPipe,
     FormsModule,
     RouterLink,
+    MatButtonModule,
+    MatIconModule,
     SummaryCardComponent,
     ProgressBarComponent,
     ChartCanvasComponent,
@@ -48,8 +53,14 @@ import { VarianceLabelPipe } from '../../shared/pipes/variance-label.pipe';
           [ngModel]="selectedMonth()"
           (ngModelChange)="onMonthChange($event)"
         />
-        <a routerLink="/expenses/new" class="btn btn-primary">+ Add Expense</a>
-        <a routerLink="/income" class="btn btn-secondary">+ Add Income</a>
+        <a mat-flat-button color="primary" routerLink="/expenses/new">
+          <mat-icon aria-hidden="true">add</mat-icon>
+          Add Expense
+        </a>
+        <a mat-stroked-button routerLink="/income">
+          <mat-icon aria-hidden="true">payments</mat-icon>
+          Add Income
+        </a>
       </div>
     </div>
 
@@ -64,15 +75,16 @@ import { VarianceLabelPipe } from '../../shared/pipes/variance-label.pipe';
             </p>
           </div>
           <div class="onboarding-actions">
-            <a routerLink="/income" class="btn btn-primary btn-sm">+ Add Income</a>
-            <a routerLink="/budgets" class="btn btn-secondary btn-sm">Set Monthly Budgets</a>
-            <a routerLink="/goals" class="btn btn-ghost btn-sm">Create Goal</a>
+            <a mat-flat-button color="primary" routerLink="/income">+ Add Income</a>
+            <a mat-stroked-button routerLink="/budgets">Set Monthly Budgets</a>
+            <a mat-button routerLink="/goals">Create Goal</a>
             <button
+              mat-stroked-button
               type="button"
-              class="btn btn-ghost btn-sm"
               [disabled]="seedingSample()"
               (click)="loadSampleData()"
             >
+              <mat-icon aria-hidden="true">auto_awesome</mat-icon>
               {{ seedingSample() ? 'Loading sample...' : 'Load Sample Data' }}
             </button>
           </div>
@@ -292,6 +304,7 @@ import { VarianceLabelPipe } from '../../shared/pipes/variance-label.pipe';
 export class DashboardComponent {
   private readonly authService = inject(AuthService);
   private readonly reportService = inject(ReportService);
+  private readonly notification = inject(NotificationService);
   private readonly incomeService = inject(IncomeService);
   private readonly expenseService = inject(ExpenseService);
   private readonly budgetService = inject(BudgetService);
@@ -381,8 +394,12 @@ export class DashboardComponent {
         this.budgetService.loadAll().subscribe();
         this.goalService.loadAll().subscribe();
         this.seedingSample.set(false);
+        this.notification.success('Sample financial data loaded.');
       },
-      error: () => this.seedingSample.set(false)
+      error: () => {
+        this.seedingSample.set(false);
+        this.notification.error('Could not load sample data.');
+      }
     });
   }
 }

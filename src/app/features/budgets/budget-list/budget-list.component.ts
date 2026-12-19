@@ -1,6 +1,9 @@
 import { AsyncPipe, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { BehaviorSubject, combineLatest, map, switchMap } from 'rxjs';
 import {
   CategoryVariance,
@@ -8,6 +11,7 @@ import {
   ExpenseCategory
 } from '../../../core/models/finance.model';
 import { BudgetService } from '../../../core/services/budget.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { ReportService } from '../../../core/services/report.service';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { ProgressBarComponent } from '../../../shared/components/progress-bar/progress-bar.component';
@@ -24,6 +28,9 @@ import { VarianceLabelPipe } from '../../../shared/pipes/variance-label.pipe';
     DecimalPipe,
     FormsModule,
     ReactiveFormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
     SummaryCardComponent,
     ProgressBarComponent,
     ConfirmModalComponent,
@@ -118,9 +125,10 @@ import { VarianceLabelPipe } from '../../../shared/pipes/variance-label.pipe';
 
             <div class="form-actions">
               @if (editingCategory()) {
-                <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Cancel</button>
+                <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
               }
-              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+                <mat-icon aria-hidden="true">save</mat-icon>
                 {{ saving() ? 'Saving...' : editingCategory() ? 'Update Limit' : 'Save Budget' }}
               </button>
             </div>
@@ -154,10 +162,25 @@ import { VarianceLabelPipe } from '../../../shared/pipes/variance-label.pipe';
                         {{ row.variance | varianceLabel }}
                       </span>
                       <div class="row-actions">
-                        <button type="button" class="btn btn-ghost btn-sm" (click)="startEdit(row)">Edit</button>
+                        <button
+                          mat-icon-button
+                          type="button"
+                          matTooltip="Edit budget limit"
+                          aria-label="Edit budget limit"
+                          (click)="startEdit(row)"
+                        >
+                          <mat-icon>edit</mat-icon>
+                        </button>
                         @if (row.budgetId) {
-                          <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDeleteId.set(row.budgetId)">
-                            Remove
+                          <button
+                            mat-icon-button
+                            color="warn"
+                            type="button"
+                            matTooltip="Remove budget limit"
+                            aria-label="Remove budget limit"
+                            (click)="confirmDeleteId.set(row.budgetId)"
+                          >
+                            <mat-icon>delete_outline</mat-icon>
                           </button>
                         }
                       </div>
@@ -262,6 +285,7 @@ export class BudgetListComponent {
   private readonly fb = inject(FormBuilder);
   private readonly budgetService = inject(BudgetService);
   private readonly reportService = inject(ReportService);
+  private readonly notification = inject(NotificationService);
 
   readonly categories = EXPENSE_CATEGORIES;
   readonly selectedMonth = signal(this.reportService.getCurrentMonthKey());
@@ -329,6 +353,7 @@ export class BudgetListComponent {
     this.budgetService.upsertBudget(this.selectedMonth(), category, Number(limit)).subscribe({
       next: () => {
         this.saving.set(false);
+        this.notification.success(`Saved ${category} budget limit.`);
         this.cancelEdit();
       },
       error: (err) => {
@@ -343,6 +368,7 @@ export class BudgetListComponent {
     if (!id) return;
     this.budgetService.delete(id).subscribe(() => {
       this.confirmDeleteId.set(null);
+      this.notification.success('Budget limit removed.');
     });
   }
 }

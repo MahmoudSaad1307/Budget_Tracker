@@ -7,6 +7,8 @@ import {
   Validators
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../../core/services/auth.service';
 import { ScrollAnimationDirective } from '../../../shared/directives/scroll-animation.directive';
 
@@ -21,7 +23,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ScrollAnimationDirective],
+  imports: [ReactiveFormsModule, RouterLink, ScrollAnimationDirective, MatButtonModule, MatIconModule],
   template: `
     <div class="auth-page">
       <div class="auth-card" appScrollAnimation="zoom-in">
@@ -70,7 +72,8 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
             }
           </div>
 
-          <button type="submit" class="btn btn-primary submit-btn" [disabled]="submitting()">
+          <button mat-flat-button color="primary" type="submit" class="submit-btn" [disabled]="submitting()">
+            <mat-icon aria-hidden="true">person_add</mat-icon>
             {{ submitting() ? 'Creating account...' : 'Create Account' }}
           </button>
         </form>

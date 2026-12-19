@@ -493,3 +493,27 @@ a {
     background: #ffffff;
   }
 }
+
+/* Angular Material theme alignment with LedgerFlow tokens */
+:root {
+  --mdc-theme-primary: var(--forest);
+  --mdc-filled-button-container-color: var(--forest);
+  --mdc-filled-button-label-text-color: #ffffff;
+  --mdc-outlined-button-label-text-color: var(--forest);
+  --mdc-outlined-button-outline-color: var(--border-strong);
+  --mdc-text-button-label-text-color: var(--forest);
+  --mdc-snack-bar-container-color: var(--forest);
+  --mdc-snack-bar-supporting-text-color: #ffffff;
+  --mat-snack-bar-button-color: #a7f3d0;
+  --mdc-dialog-container-shape: var(--radius-lg);
+}
+
+.mat-mdc-button-base {
+  font-family: inherit !important;
+  letter-spacing: normal !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.ledger-snackbar--error .mdc-snackbar__surface {
+  background-color: var(--crimson) !important;
+}

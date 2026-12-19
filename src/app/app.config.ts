@@ -1,5 +1,8 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom } from '@angular/core';
+import { MatDialogModule } from '@angular/material/dialog';
+import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { firebaseBackendInterceptor } from './core/interceptors/firebase-backend.interceptor';
@@ -7,6 +10,8 @@ import { firebaseBackendInterceptor } from './core/interceptors/firebase-backend
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
-    provideHttpClient(withInterceptors([firebaseBackendInterceptor]))
+    provideAnimationsAsync(),
+    provideHttpClient(withInterceptors([firebaseBackendInterceptor])),
+    importProvidersFrom(MatDialogModule, MatSnackBarModule)
   ]
 };

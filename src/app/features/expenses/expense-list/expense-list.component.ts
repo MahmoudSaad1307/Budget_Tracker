@@ -1,10 +1,14 @@
 import { AsyncPipe, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject, combineLatest, map } from 'rxjs';
 import { EXPENSE_CATEGORIES, Expense } from '../../../core/models/finance.model';
 import { ExpenseService } from '../../../core/services/expense.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { SummaryCardComponent } from '../../../shared/components/summary-card/summary-card.component';
 import { ScrollAnimationDirective } from '../../../shared/directives/scroll-animation.directive';
@@ -18,6 +22,9 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
     DatePipe,
     FormsModule,
     RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
     SummaryCardComponent,
     ConfirmModalComponent,
     ScrollAnimationDirective
@@ -29,7 +36,10 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
         <p class="page-subtitle">Categorize purchases and manage recurring bills.</p>
       </div>
       <div class="header-actions">
-        <a routerLink="/expenses/new" class="btn btn-primary">+ Add Expense</a>
+        <a mat-flat-button color="primary" routerLink="/expenses/new">
+          <mat-icon aria-hidden="true">add</mat-icon>
+          Add Expense
+        </a>
       </div>
     </div>
 
@@ -134,13 +144,23 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
                     </td>
                     <td class="text-right">
                       <div class="table-actions">
-                        <a [routerLink]="['/expenses', exp.id, 'edit']" class="btn btn-ghost btn-sm">Edit</a>
+                        <a
+                          mat-icon-button
+                          [routerLink]="['/expenses', exp.id, 'edit']"
+                          matTooltip="Edit expense"
+                          aria-label="Edit expense"
+                        >
+                          <mat-icon>edit</mat-icon>
+                        </a>
                         <button
+                          mat-icon-button
+                          color="warn"
                           type="button"
-                          class="btn btn-ghost btn-sm"
+                          matTooltip="Delete expense"
+                          aria-label="Delete expense"
                           (click)="confirmDeleteId.set(exp.id || null)"
                         >
-                          Delete
+                          <mat-icon>delete_outline</mat-icon>
                         </button>
                       </div>
                     </td>
@@ -153,7 +173,7 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
           <div class="empty-state">
             <strong>No expenses found</strong>
             <p>Try clearing your filters or record a new expense.</p>
-            <a routerLink="/expenses/new" class="btn btn-primary btn-sm">Add First Expense</a>
+            <a mat-flat-button color="primary" routerLink="/expenses/new">Add First Expense</a>
           </div>
         }
       </section>
@@ -203,6 +223,7 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
 })
 export class ExpenseListComponent {
   private readonly expenseService = inject(ExpenseService);
+  private readonly notification = inject(NotificationService);
 
   readonly categories = EXPENSE_CATEGORIES;
   readonly search = signal('');
@@ -263,6 +284,7 @@ export class ExpenseListComponent {
     if (!id) return;
     this.expenseService.delete(id).subscribe(() => {
       this.confirmDeleteId.set(null);
+      this.notification.success('Expense deleted.');
     });
   }
 }

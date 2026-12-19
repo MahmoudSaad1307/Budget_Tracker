@@ -1,10 +1,14 @@
 import { AsyncPipe, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChartConfiguration } from 'chart.js';
 import { BehaviorSubject, combineLatest, map, switchMap } from 'rxjs';
 import { CategoryVariance, MonthlySummary } from '../../core/models/finance.model';
 import { GoalService } from '../../core/services/goal.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { ReportService } from '../../core/services/report.service';
 import { ChartCanvasComponent } from '../../shared/components/chart-canvas/chart-canvas.component';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
@@ -20,6 +24,9 @@ import { VarianceLabelPipe } from '../../shared/pipes/variance-label.pipe';
     CurrencyPipe,
     DecimalPipe,
     FormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
     SummaryCardComponent,
     ProgressBarComponent,
     ChartCanvasComponent,
@@ -41,13 +48,24 @@ import { VarianceLabelPipe } from '../../shared/pipes/variance-label.pipe';
             (ngModelChange)="onMonthChange($event)"
           />
           <button
+            mat-flat-button
+            color="primary"
             type="button"
-            class="btn btn-secondary"
+            matTooltip="Download CSV report for selected month"
             (click)="exportCsv(vmHeader.variances, vmHeader.summary)"
           >
+            <mat-icon aria-hidden="true">download</mat-icon>
             Export CSV
           </button>
-          <button type="button" class="btn btn-ghost" (click)="printReport()">Print</button>
+          <button
+            mat-stroked-button
+            type="button"
+            matTooltip="Print financial report"
+            (click)="printReport()"
+          >
+            <mat-icon aria-hidden="true">print</mat-icon>
+            Print
+          </button>
         </div>
       }
     </div>
@@ -234,6 +252,7 @@ import { VarianceLabelPipe } from '../../shared/pipes/variance-label.pipe';
 export class ReportsComponent {
   private readonly reportService = inject(ReportService);
   private readonly goalService = inject(GoalService);
+  private readonly notification = inject(NotificationService);
 
   readonly selectedMonth = signal(this.reportService.getCurrentMonthKey());
   private readonly monthSubject = new BehaviorSubject<string>(this.selectedMonth());
@@ -303,6 +322,7 @@ export class ReportsComponent {
 
   exportCsv(variances: CategoryVariance[], summary: MonthlySummary): void {
     this.reportService.exportMonthCsv(this.selectedMonth(), variances, summary);
+    this.notification.success(`Exported CSV report for ${this.selectedMonth()}.`);
   }
 
   printReport(): void {

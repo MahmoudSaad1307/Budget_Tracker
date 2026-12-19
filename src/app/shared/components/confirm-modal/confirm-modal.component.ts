@@ -1,67 +1,122 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  TemplateRef,
+  ViewChild,
+  inject
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-confirm-modal',
   standalone: true,
+  imports: [MatDialogModule, MatButtonModule, MatIconModule],
   template: `
-    @if (open) {
-      <div class="modal-backdrop" (click)="cancelled.emit()">
-        <div class="modal-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-          <h3>{{ title }}</h3>
-          <p>{{ message }}</p>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancel</button>
-            <button type="button" class="btn btn-danger" (click)="confirmed.emit()">
-              {{ confirmLabel }}
-            </button>
-          </div>
-        </div>
-      </div>
-    }
+    <ng-template #dialogTemplate>
+      <h2 mat-dialog-title class="dialog-title">
+        <mat-icon color="warn" aria-hidden="true">warning_amber</mat-icon>
+        <span>{{ title }}</span>
+      </h2>
+      <mat-dialog-content>
+        <p class="dialog-message">{{ message }}</p>
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-button type="button" (click)="onCancel()">Cancel</button>
+        <button mat-flat-button color="warn" type="button" (click)="onConfirm()">
+          {{ confirmLabel }}
+        </button>
+      </mat-dialog-actions>
+    </ng-template>
   `,
   styles: [
     `
-      .modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(16, 28, 22, 0.45);
-        backdrop-filter: blur(2px);
-        display: grid;
-        place-items: center;
-        padding: 1rem;
-        z-index: 1000;
-      }
-      .modal-card {
-        width: 100%;
-        max-width: 400px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        padding: 1.5rem;
-        box-shadow: var(--shadow-lg);
-      }
-      .modal-card h3 {
-        margin: 0 0 0.5rem;
+      .dialog-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
         font-size: 1.1rem;
+        font-weight: 700;
       }
-      .modal-card p {
-        margin: 0 0 1.25rem;
+      .dialog-message {
+        margin: 0;
         color: var(--text-secondary);
         font-size: 0.92rem;
-      }
-      .modal-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.65rem;
       }
     `
   ]
 })
-export class ConfirmModalComponent {
+export class ConfirmModalComponent implements OnChanges, OnDestroy {
+  private readonly dialog = inject(MatDialog);
+
+  @ViewChild('dialogTemplate') dialogTemplate?: TemplateRef<unknown>;
+
   @Input() open = false;
   @Input() title = 'Confirm Action';
   @Input() message = 'Are you sure you want to continue?';
   @Input() confirmLabel = 'Delete';
   @Output() confirmed = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
+
+  private dialogRef: MatDialogRef<unknown> | null = null;
+  private closingByAction = false;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['open']) return;
+    if (this.open) {
+      queueMicrotask(() => this.openDialog());
+    } else {
+      this.closeDialogSilently();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.closeDialogSilently();
+  }
+
+  onConfirm(): void {
+    this.closingByAction = true;
+    this.dialogRef?.close(true);
+    this.dialogRef = null;
+    this.confirmed.emit();
+  }
+
+  onCancel(): void {
+    this.closingByAction = true;
+    this.dialogRef?.close(false);
+    this.dialogRef = null;
+    this.cancelled.emit();
+  }
+
+  private openDialog(): void {
+    if (!this.open || this.dialogRef || !this.dialogTemplate) return;
+    this.closingByAction = false;
+    this.dialogRef = this.dialog.open(this.dialogTemplate, {
+      width: '400px',
+      maxWidth: '92vw',
+      autoFocus: 'first-tabbable'
+    });
+    this.dialogRef.afterClosed().subscribe(() => {
+      const wasAction = this.closingByAction;
+      this.closingByAction = false;
+      this.dialogRef = null;
+      if (!wasAction && this.open) {
+        this.cancelled.emit();
+      }
+    });
+  }
+
+  private closeDialogSilently(): void {
+    if (!this.dialogRef) return;
+    this.closingByAction = true;
+    this.dialogRef.close();
+    this.dialogRef = null;
+  }
 }

@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ScrollAnimationDirective } from '../../../shared/directives/scroll-animation.directive';
@@ -7,7 +9,7 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ScrollAnimationDirective],
+  imports: [ReactiveFormsModule, RouterLink, ScrollAnimationDirective, MatButtonModule, MatIconModule],
   template: `
     <div class="auth-page">
       <div class="auth-card" appScrollAnimation="zoom-in">
@@ -40,7 +42,8 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
             }
           </div>
 
-          <button type="submit" class="btn btn-primary submit-btn" [disabled]="submitting()">
+          <button mat-flat-button color="primary" type="submit" class="submit-btn" [disabled]="submitting()">
+            <mat-icon aria-hidden="true">login</mat-icon>
             {{ submitting() ? 'Signing in...' : 'Sign In' }}
           </button>
         </form>
@@ -50,7 +53,7 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
             <strong>Demo Account</strong>
             <span>Pre-loaded with 4 months of sample budgets & goals</span>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="fillAndLoginDemo()" [disabled]="submitting()">
+          <button mat-stroked-button type="button" (click)="fillAndLoginDemo()" [disabled]="submitting()">
             Try Demo
           </button>
         </div>
@@ -158,7 +161,7 @@ export class LoginComponent {
   readonly errorMessage = signal('');
 
   readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.email]], 
     password: ['', [Validators.required]]
   });
 

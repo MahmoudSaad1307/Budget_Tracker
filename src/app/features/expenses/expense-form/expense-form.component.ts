@@ -1,5 +1,7 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, filter, take } from 'rxjs';
 import {
@@ -8,12 +10,13 @@ import {
   RecurringFrequency
 } from '../../../core/models/finance.model';
 import { ExpenseService } from '../../../core/services/expense.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { ScrollAnimationDirective } from '../../../shared/directives/scroll-animation.directive';
 
 @Component({
   selector: 'app-expense-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ScrollAnimationDirective],
+  imports: [ReactiveFormsModule, RouterLink, ScrollAnimationDirective, MatButtonModule, MatIconModule],
   template: `
     <div class="page-header" appScrollAnimation="fade-down">
       <div>
@@ -21,7 +24,10 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
         <p class="page-subtitle">Record a new expense or update recurring schedule details.</p>
       </div>
       <div class="header-actions">
-        <a routerLink="/expenses" class="btn btn-ghost">Back to Expenses</a>
+        <a mat-stroked-button routerLink="/expenses">
+          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+          Back to Expenses
+        </a>
       </div>
     </div>
 
@@ -87,8 +93,9 @@ import { ScrollAnimationDirective } from '../../../shared/directives/scroll-anim
         </div>
 
         <div class="form-actions full">
-          <a routerLink="/expenses" class="btn btn-ghost">Cancel</a>
-          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          <a mat-button routerLink="/expenses">Cancel</a>
+          <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+            <mat-icon aria-hidden="true">save</mat-icon>
             {{ saving() ? 'Saving...' : editingId() ? 'Update Expense' : 'Create Expense' }}
           </button>
         </div>
@@ -114,6 +121,7 @@ export class ExpenseFormComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly expenseService = inject(ExpenseService);
+  private readonly notification = inject(NotificationService);
 
   readonly categories = EXPENSE_CATEGORIES;
   readonly editingId = signal<string | null>(null);
@@ -202,6 +210,7 @@ export class ExpenseFormComponent implements OnInit, OnDestroy {
     request$.subscribe({
       next: () => {
         this.saving.set(false);
+        this.notification.success(id ? 'Expense updated.' : 'Expense created.');
         this.router.navigate(['/expenses']);
       },
       error: (err) => {

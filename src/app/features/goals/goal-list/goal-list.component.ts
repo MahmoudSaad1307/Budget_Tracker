@@ -8,9 +8,13 @@ import {
   ValidationErrors,
   Validators
 } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { map } from 'rxjs';
 import { Goal, GoalType } from '../../../core/models/finance.model';
 import { GoalService } from '../../../core/services/goal.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { ProgressBarComponent } from '../../../shared/components/progress-bar/progress-bar.component';
 import { SummaryCardComponent } from '../../../shared/components/summary-card/summary-card.component';
@@ -32,6 +36,9 @@ function currentNotGreaterThanTarget(group: AbstractControl): ValidationErrors |
     DecimalPipe,
     FormsModule,
     ReactiveFormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
     SummaryCardComponent,
     ProgressBarComponent,
     ConfirmModalComponent,
@@ -119,9 +126,10 @@ function currentNotGreaterThanTarget(group: AbstractControl): ValidationErrors |
 
             <div class="form-actions">
               @if (editingId()) {
-                <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Cancel</button>
+                <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
               }
-              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+                <mat-icon aria-hidden="true">flag</mat-icon>
                 {{ saving() ? 'Saving...' : editingId() ? 'Update Goal' : 'Create Goal' }}
               </button>
             </div>
@@ -140,9 +148,24 @@ function currentNotGreaterThanTarget(group: AbstractControl): ValidationErrors |
                   <div class="goal-deadline">Target date: {{ goal.deadline | date: 'mediumDate' }}</div>
                 </div>
                 <div class="goal-actions">
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="startEdit(goal)">Edit</button>
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="confirmDeleteId.set(goal.id || null)">
-                    Delete
+                  <button
+                    mat-icon-button
+                    type="button"
+                    matTooltip="Edit goal"
+                    aria-label="Edit goal"
+                    (click)="startEdit(goal)"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    color="warn"
+                    type="button"
+                    matTooltip="Delete goal"
+                    aria-label="Delete goal"
+                    (click)="confirmDeleteId.set(goal.id || null)"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
                   </button>
                 </div>
               </div>
@@ -156,10 +179,10 @@ function currentNotGreaterThanTarget(group: AbstractControl): ValidationErrors |
 
               @if (goal.currentAmount < goal.targetAmount) {
                 <div class="contribute-row">
-                  <button type="button" class="btn btn-secondary btn-sm" (click)="quickContribute(goal, 100)">
+                  <button mat-stroked-button type="button" (click)="quickContribute(goal, 100)">
                     +$100
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm" (click)="quickContribute(goal, 250)">
+                  <button mat-stroked-button type="button" (click)="quickContribute(goal, 250)">
                     +$250
                   </button>
                   <div class="custom-contrib">
@@ -172,8 +195,9 @@ function currentNotGreaterThanTarget(group: AbstractControl): ValidationErrors |
                       (ngModelChange)="customContribution[goal.id || ''] = $event"
                     />
                     <button
+                      mat-flat-button
+                      color="primary"
                       type="button"
-                      class="btn btn-primary btn-sm"
                       (click)="applyCustomContribution(goal)"
                     >
                       Add
@@ -289,6 +313,7 @@ function currentNotGreaterThanTarget(group: AbstractControl): ValidationErrors |
 export class GoalListComponent {
   private readonly fb = inject(FormBuilder);
   private readonly goalService = inject(GoalService);
+  private readonly notification = inject(NotificationService);
 
   readonly editingId = signal<string | null>(null);
   readonly saving = signal(false);
@@ -366,6 +391,7 @@ export class GoalListComponent {
     req$.subscribe({
       next: () => {
         this.saving.set(false);
+        this.notification.success(id ? 'Goal updated.' : 'Goal created.');
         this.cancelEdit();
       },
       error: (err) => {
@@ -376,7 +402,9 @@ export class GoalListComponent {
   }
 
   quickContribute(goal: Goal, amount: number): void {
-    this.goalService.contribute(goal, amount).subscribe();
+    this.goalService.contribute(goal, amount).subscribe(() => {
+      this.notification.success(`Added $${amount} toward ${goal.title}.`);
+    });
   }
 
   applyCustomContribution(goal: Goal): void {
@@ -385,6 +413,7 @@ export class GoalListComponent {
     if (val > 0) {
       this.goalService.contribute(goal, val).subscribe(() => {
         this.customContribution[key] = null;
+        this.notification.success(`Added $${val} toward ${goal.title}.`);
       });
     }
   }
@@ -394,6 +423,7 @@ export class GoalListComponent {
     if (!id) return;
     this.goalService.delete(id).subscribe(() => {
       this.confirmDeleteId.set(null);
+      this.notification.success('Goal deleted.');
     });
   }
 

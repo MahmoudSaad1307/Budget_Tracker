@@ -1,44 +1,43 @@
-import { NgClass, NgStyle } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { Component, Input } from '@angular/core';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 @Component({
   selector: 'app-progress-bar',
   standalone: true,
-  imports: [NgClass, NgStyle],
+  imports: [NgClass, MatProgressBarModule],
   template: `
-    <div class="progress-track" role="progressbar" [attr.aria-valuenow]="clampedPercent" aria-valuemin="0" aria-valuemax="100">
-      <div
-        class="progress-fill"
-        [ngClass]="barToneClass"
-        [ngStyle]="{ width: clampedPercent + '%' }"
-      ></div>
-    </div>
+    <mat-progress-bar
+      class="ledger-progress"
+      [ngClass]="barToneClass"
+      mode="determinate"
+      [value]="clampedPercent"
+      [attr.aria-valuenow]="clampedPercent"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    ></mat-progress-bar>
   `,
   styles: [
     `
-      .progress-track {
-        width: 100%;
-        height: 9px;
-        background: var(--surface-muted);
+      .ledger-progress {
+        height: 9px !important;
         border-radius: 999px;
         overflow: hidden;
-      }
-      .progress-fill {
-        height: 100%;
-        border-radius: 999px;
-        transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        --mdc-linear-progress-track-height: 9px;
+        --mdc-linear-progress-active-indicator-height: 9px;
+        --mdc-linear-progress-track-color: var(--surface-muted);
       }
       .fill-healthy {
-        background: var(--emerald);
+        --mdc-linear-progress-active-indicator-color: var(--emerald);
       }
       .fill-warning {
-        background: var(--amber);
+        --mdc-linear-progress-active-indicator-color: var(--amber);
       }
       .fill-danger {
-        background: var(--crimson);
+        --mdc-linear-progress-active-indicator-color: var(--crimson);
       }
       .fill-goal {
-        background: var(--forest);
+        --mdc-linear-progress-active-indicator-color: var(--forest);
       }
     `
   ]
